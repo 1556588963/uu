@@ -1,0 +1,75 @@
+name: Build 小满同桌 APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore Android project archive
+        shell: bash
+        run: |
+          cat \
+            project-archive.part01 \
+            project-archive.part02a \
+            project-archive.part02c01 \
+            project-archive.part02c02 \
+            project-archive.part02c03 \
+            project-archive.part02c04 \
+            project-archive.part03 \
+            project-archive.part04 \
+            project-archive.part05 \
+            project-archive.part06 \
+            project-archive.part07 \
+            project-archive.part08 \
+            project-archive.part09a1 \
+            project-archive.part09a2 \
+            project-archive.part09a3 \
+            project-archive.part09a4 \
+            project-archive.part09a5 \
+            project-archive.part09a6a \
+            project-archive.part09a6b \
+            project-archive.part10 > project.zip.b64
+
+          base64 --decode project.zip.b64 > project.zip
+          unzip -tq project.zip
+          mkdir -p restored
+          unzip -q project.zip -d restored
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Assemble debug APK
+        working-directory: restored/xiaoman_study_buddy
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaoman-study-buddy-debug-apk
+          path: restored/xiaoman_study_buddy/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
