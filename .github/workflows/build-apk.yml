@@ -48,6 +48,27 @@ jobs:
           mkdir -p restored
           unzip -q project.zip -d restored
 
+      - name: Apply XiaoMan 2.0 enhancements
+        shell: bash
+        run: |
+          APP="restored/xiaoman_study_buddy/app/src/main"
+          mkdir -p "$APP/assets" "$APP/java/com/xiaoman/studybuddy"
+          cp overrides/enhancements.js "$APP/assets/enhancements.js"
+          cp overrides/classroom.svg "$APP/assets/classroom.svg"
+          cp overrides/MainActivity.java "$APP/java/com/xiaoman/studybuddy/MainActivity.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("restored/xiaoman_study_buddy/app/src/main/assets/index.html")
+          html = p.read_text(encoding="utf-8")
+          if 'src="enhancements.js"' not in html:
+              html = html.replace("</body>", '<script src="enhancements.js"></script>\\n</body>')
+          p.write_text(html, encoding="utf-8")
+          gradle_file = Path("restored/xiaoman_study_buddy/app/build.gradle")
+          g = gradle_file.read_text(encoding="utf-8")
+          g = g.replace("versionCode 1", "versionCode 2").replace("versionName '1.0.0'", "versionName '2.0.0'")
+          gradle_file.write_text(g, encoding="utf-8")
+          PY
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
